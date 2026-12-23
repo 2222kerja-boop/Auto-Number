@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import com.google.i18n.phonenumbers.PhoneNumberUtil
+import com.google.i18n.phonenumbers.PhoneNumberUtil.PhoneNumberFormat
 import java.io.BufferedReader
 import java.io.InputStreamReader
 
@@ -23,7 +25,8 @@ data class PhoneItem(
     val cleanNumber: String,
     val status: NumberStatus = NumberStatus.PENDING
 ) {
-    val fullIndonesiaNumber: String get() = "+62$cleanNumber"
+    val countryCallingCode: Int,
+    val fullInternationalNumber: String get() = "+$countryCallingCode$cleanNumber"
 }
 
 data class AutomationState(
@@ -64,13 +67,13 @@ object NumberQueueManager {
         val parsedList = mutableListOf<PhoneItem>()
         var index = 0
         rawText.lineSequence().forEach { line ->
-            val cleaned = cleanIndonesiaNumber(line)
-            if (cleaned.length >= 8) {
+            parseInternationalNumber(line)?.let { parsed ->
                 parsedList.add(
                     PhoneItem(
                         id = index++,
                         rawNumber = line.trim(),
-                        cleanNumber = cleaned
+                        cleanNumber = parsed.second,
+                        countryCallingCode = parsed.first
                     )
                 )
             }
@@ -90,12 +93,24 @@ object NumberQueueManager {
         }
     }
 
-    private fun cleanIndonesiaNumber(raw: String): String {
-        val digits = raw.replace(Regex("[^0-9]"), "")
-        return when {
-            digits.startsWith("62") -> digits.removePrefix("62")
-            digits.startsWith("0") -> digits.removePrefix("0")
-            else -> digits
+    // Nomor harus memakai format internasional (+kode negara), misalnya +628123456789.
+    private fun parseInternationalNumber(raw: String): Pair<Int, String>? {
+        val input = raw.trim().replace(Regex("\\s+"), "")
+        val international = when {
+            input.startsWith("00") -> "+${input.drop(2)}"
+            input.startsWith("+") -> input
+            else -> return null
+        }
+        return try {
+            val util = PhoneNumberUtil.getInstance()
+            val parsed = util.parse(international, null)
+            if (!util.isValidNumber(parsed)) return null
+            val e164 = util.format(parsed, PhoneNumberFormat.E164)
+            val callingCode = parsed.countryCode
+            val nationalNumber = e164.removePrefix("+${callingCode}")
+            if (nationalNumber.isBlank()) null else callingCode to nationalNumber
+        } catch (_: Exception) {
+            null
         }
     }
 
@@ -248,6 +263,6 @@ object NumberQueueManager {
     fun getVerifiedNumbersText(): String {
         return _state.value.items
             .filter { it.status == NumberStatus.VERIFIED }
-            .joinToString("\n") { it.fullIndonesiaNumber }
+            .joinToString("\n") { it.fullInternationalNumber }
     }
 }
