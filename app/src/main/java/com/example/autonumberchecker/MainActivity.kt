@@ -136,7 +136,7 @@ fun AutoNumberDashboardScreen() {
                 val matchesOrder = orderNumberStr == cleanQuery || (!isOrderSearch && orderNumberStr.contains(cleanQuery))
                 val matchesPhone = !isOrderSearch && (
                     item.cleanNumber.contains(cleanQuery) ||
-                    item.fullIndonesiaNumber.replace("+", "").contains(cleanQuery)
+                    item.fullInternationalNumber.replace("+", "").contains(cleanQuery)
                 )
                 if (matchesOrder || matchesPhone) Pair(index, item) else null
             }
@@ -182,7 +182,7 @@ fun AutoNumberDashboardScreen() {
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = "AutoNumber AI +62",
+                            text = "AutoNumber AI Global",
                             color = Color.White,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold
@@ -296,7 +296,7 @@ fun AutoNumberDashboardScreen() {
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = "+62",
+                                text = state.currentItem?.let { "+${it.countryCallingCode}" } ?: "+",
                                 color = Color(0xFF38E8FF),
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold
@@ -312,9 +312,9 @@ fun AutoNumberDashboardScreen() {
 
                         OutlinedButton(
                             onClick = {
-                                val num = state.currentItem?.cleanNumber ?: return@OutlinedButton
-                                copyToClipboard(context, num)
-                                Toast.makeText(context, "Disalin: $num", Toast.LENGTH_SHORT).show()
+                                val international = state.currentItem?.fullInternationalNumber ?: return@OutlinedButton
+                                copyToClipboard(context, international)
+                                Toast.makeText(context, "Disalin: $international", Toast.LENGTH_SHORT).show()
                             },
                             shape = RoundedCornerShape(8.dp),
                             border = BorderStroke(1.dp, Color(0xFF38E8FF)),
@@ -605,10 +605,10 @@ fun AutoNumberDashboardScreen() {
                     onClick = {
                         val selected = NumberQueueManager.selectNumberAtIndex(originalIndex)
                         if (selected != null) {
-                            copyToClipboard(context, selected.cleanNumber)
+                            copyToClipboard(context, selected.fullInternationalNumber)
                             Toast.makeText(
                                 context,
-                                "Nomor #${originalIndex + 1} (${selected.cleanNumber}) dipilih & siap di Gboard",
+                                "Nomor #${originalIndex + 1} (${selected.fullInternationalNumber}) dipilih",
                                 Toast.LENGTH_SHORT
                             ).show()
                         }
@@ -725,7 +725,7 @@ private fun PhoneQueueRowItem(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "#$orderNumber • +62${item.cleanNumber}",
+                    text = "#$orderNumber • ${item.fullInternationalNumber}",
                     color = Color.White,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
