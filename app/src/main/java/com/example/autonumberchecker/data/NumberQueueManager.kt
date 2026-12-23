@@ -115,7 +115,7 @@ object NumberQueueManager {
     }
 
     private fun getFileName(context: Context, uri: Uri): String {
-        var name = "nomor_indo.txt"
+        var name = "international_numbers.txt"
         context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
             val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
             if (cursor.moveToFirst() && nameIndex >= 0) {
@@ -132,7 +132,7 @@ object NumberQueueManager {
             currentList.indexOfFirst { item ->
                 item.cleanNumber.contains(trimmed, ignoreCase = true) ||
                     item.rawNumber.contains(trimmed, ignoreCase = true) ||
-                    item.fullIndonesiaNumber.contains(trimmed, ignoreCase = true)
+                    item.fullInternationalNumber.contains(trimmed, ignoreCase = true)
             }
         } else {
             -1
